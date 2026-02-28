@@ -1,0 +1,133 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Plan {
+  FREE
+  PREMIUM
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  plan      Plan     @default(FREE)
+
+  business  Business?
+  payments  Payment[]
+  subscription Subscription?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Business {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  username        String   @unique
+  businessName    String
+  description     String?
+  logoUrl         String?
+  phone           String?
+  email           String?
+  whatsapp        String?
+  address         String?
+  primaryColor    String   @default("#111827")
+
+  templateId      String?
+  template        Template? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  customDomain    String?
+  domainVerified  Boolean  @default(false)
+
+  customConfig    Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Template {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  previewUrl  String?
+  isPremium   Boolean  @default(false)
+
+  businesses  Business[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  reference String   @unique
+  amount    Int      @default(0)
+  currency  String   @default("NGN")
+  status    String   // pending/paid/failed
+  paidAt    DateTime?
+
+  plan      Plan?
+  createdAt DateTime @default(now())
+}
+
+model Subscription {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  plan             Plan     @default(PREMIUM)
+  status           String   @default("active") // active, cancelled, incomplete, past_due
+  customerCode     String?
+  subscriptionCode String?
+  emailToken       String?
+  currentPeriodEnd DateTime?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+
+model PageView {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  path       String?
+  referrer   String?
+  userAgent  String?
+  ipHash     String?
+
+  createdAt  DateTime @default(now())
+}
+
+model ClickEvent {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  type       String   // whatsapp, call, email, website, etc
+  target     String?
+  path       String?
+  referrer   String?
+  userAgent  String?
+  ipHash     String?
+
+  createdAt  DateTime @default(now())
+}
